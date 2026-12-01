@@ -6,7 +6,9 @@ Brief overview of the Credit Card Dataset (`arjunbhasin2013/ccdata`) and the obj
 
 The raw dataset is downloaded from Kaggle using `kagglehub` and saved into `data/raw/`:
 
-``` {.python filename="python/download_data.py"}
+```{python}
+#| eval: false
+#| filename: "python/download_data.py"
 from pathlib import Path
 import shutil
 import kagglehub
