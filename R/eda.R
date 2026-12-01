@@ -3,12 +3,12 @@ library(here)
 library(tidyverse)
 library(janitor)
 
-here::i_am("R/01_eda.R")
+here::i_am("R/eda.R")
 
 raw_file <- here("data", "raw", "CC GENERAL.csv")
 
 if (!file.exists(raw_file)) {
-  source(here("R", "00_download_data.R"))
+  source(here("R", "download_data.R"))
 }
 
 # Load raw data and standardize column names

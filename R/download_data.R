@@ -2,7 +2,7 @@
 library(here)
 
 
-here::i_am("R/00_download_data.R")
+here::i_am("R/download_data.R")
 
 raw_dir <- here("data", "raw")
 csv_path <- file.path(raw_dir, "CC GENERAL.csv")

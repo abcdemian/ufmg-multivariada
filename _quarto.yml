@@ -2,7 +2,7 @@ project:
   title: "Análise Multivariada — Credit Card Clustering"
 
 execute:
-  echo: false
+  echo: true
   warning: false
   message: false
   freeze: auto
@@ -12,4 +12,6 @@ format:
     theme: cosmo
     toc: true
     code-fold: true
+    code-summary: "Show code"
+    code-tools: true
     embed-resources: true

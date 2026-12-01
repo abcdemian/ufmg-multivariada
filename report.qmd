@@ -11,8 +11,8 @@ date: today
 format: html
 ---
 
-{{< include sections/01_intro.qmd >}}
+{{< include sections/intro.qmd >}}
 
-{{< include sections/02_eda.qmd >}}
+{{< include sections/exploratoria.qmd >}}
 
-{{< include sections/03_analysis.qmd >}}
+{{< include sections/analise.qmd >}}
