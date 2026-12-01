@@ -1,45 +1,70 @@
-# Análise Multivariada — Credit Card Dataset
+# Seminário — Grupo 7 (Estatística Multivariada Computacional — UFMG)
 
-Collaborative R / Python + Quarto project for multivariate analysis of the [Kaggle Credit Card Dataset](https://www.kaggle.com/datasets/arjunbhasin2013/ccdata).
+Projeto colaborativo em **R / Python + Quarto** para análise multivariada do conjunto de dados [Credit Card Dataset for Clustering (Kaggle)](https://www.kaggle.com/datasets/arjunbhasin2013/ccdata).
 
-## Project Structure
+## Estrutura do Projeto
 
 ```text
-trabalho/
-├── _quarto.yml            # Shared Quarto report settings
+ufmg-multivariada/
+├── _quarto.yml            # Configurações compartilhadas do Quarto (pt-BR, HTML autocontido)
 ├── data/
-│   └── raw/               # Downloaded CSV (gitignored)
+│   └── raw/               # CSV bruto baixado do Kaggle (ignorado pelo Git)
+├── python/
+│   └── download_data.py   # Baixa o CSV do Kaggle anonimamente via kagglehub
 ├── R/
-│   ├── 00_download_data.R # Fetches dataset anonymously from Kaggle
-│   └── 01_eda.R           # Cleaning and exploratory data analysis on raw CSV
-├── python/                # Optional Python scripts
+│   ├── download_data.R    # Alternativa em R puro para baixar o CSV (opcional)
+│   └── eda.R              # Script de limpeza e análise exploratória em R
 ├── outputs/
-│   └── figures/           # Exported plots (e.g., for Google Slides)
-├── sections/              # Modular Quarto sections (edit separately to avoid merge conflicts)
-└── report.qmd             # Full report (combines sections/)
+│   └── figures/           # Figuras exportadas (ex.: para uso em slides)
+├── sections/              # Seções modulares do relatório (editar separadamente)
+│   ├── intro.qmd
+│   ├── exploratoria.qmd
+│   └── analise.qmd
+├── report.qmd             # Relatório principal (reúne os arquivos de sections/)
+└── report.html            # Relatório HTML autocontido gerado pelo Quarto
 ```
 
-## Getting Started
+## Primeiros Passos
 
-### 1. Restore packages
-- **R:** If `renv.lock` is present, run `renv::restore()` in R.
-- **Python (optional):** Run `uv sync` (or activate your `.venv`).
-
-### 2. Download raw data
-Run from R (no Kaggle account needed):
-```r
-source("R/00_download_data.R")
+### 1. Clonar o repositório
+```bash
+git clone https://github.com/abcdemian/ufmg-multivariada.git
+cd ufmg-multivariada
 ```
 
-### 3. Run EDA or render the report
-```r
-source("R/01_eda.R")
+### 2. Baixar os dados brutos (não precisa de conta no Kaggle)
+Usando Python:
+```bash
+pip install kagglehub pandas
+python python/download_data.py
 ```
+*(Alternativa em R puro, caso não tenha Python instalado: `Rscript R/download_data.R`)*
+
+### 3. Renderizar o relatório (opcional)
 ```bash
 quarto render report.qmd
 ```
+> **Nota:** Como `report.qmd` combina trechos em Python e R, para renderizar o documento completo localmente é necessário ter Python (`pandas`) e R (`tidyverse`, `here`, `janitor`, `reticulate`).
 
-## Collaboration Guidelines
-- **Never commit `data/raw/`** — regenerate it with `R/00_download_data.R`.
-- **Edit your own section** under `sections/` on a separate Git branch to avoid merge conflicts.
-- `here::here()` resolves to this project folder automatically via `.git/`.
+## Como Colaborar no GitHub
+
+1. **Crie uma branch própria** para a sua tarefa (evite dar push direto na `main`):
+   ```bash
+   git checkout main
+   git pull
+   git checkout -b minha-secao
+   ```
+2. **Edite ou crie arquivos** em `sections/`, `R/` ou `python/` na linguagem que preferir (R ou Python).
+   - Se criar uma nova seção (ex.: `sections/pca.qmd`), inclua `{{< include sections/pca.qmd >}}` em `report.qmd` ou avise no Pull Request.
+3. **Envie sua branch e abra um Pull Request:**
+   ```bash
+   git add sections/ R/ python/
+   git commit -m "Adiciona seção de PCA"
+   git push -u origin minha-secao
+   ```
+   No GitHub, clique em **"Compare & pull request"** para enviar as alterações para revisão e merge.
+
+### Boas Práticas para Evitar Conflitos
+- **Não faça commit de `data/raw/`** — os dados são regenerados facilmente via `python/download_data.py`.
+- **Não inclua `report.html` nem `_freeze/` no seu Pull Request** — o relatório final (`report.html`) é re-renderizado na `main` após o merge dos PRs, evitando conflitos de merge.
+- **Trabalhe preferencialmente em arquivos separados** dentro de `sections/`.

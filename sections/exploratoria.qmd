@@ -1,7 +1,8 @@
-## Exploratory Data Analysis
+## Análise Exploratória de Dados
 
 ```{r}
-#| label: eda-summary
+#| label: tbl-eda-summary
+#| tbl-cap: "Resumo geral do conjunto de dados"
 library(here)
 library(tidyverse)
 library(janitor)
@@ -12,8 +13,8 @@ cc <- read_csv(here("data", "raw", "CC GENERAL.csv"), show_col_types = FALSE) |>
   clean_names()
 
 tibble(
-  metric = c("Observations", "Variables", "Columns with Missing Values"),
-  value  = c(
+  Métrica = c("Observações", "Variáveis", "Colunas com valores ausentes"),
+  Valor   = c(
     nrow(cc),
     ncol(cc),
     sum(colSums(is.na(cc)) > 0)
@@ -24,10 +25,10 @@ tibble(
 
 ```{r}
 #| label: fig-balance-dist
-#| fig-cap: "Distribution of Credit Card Balances"
+#| fig-cap: "Distribuição do saldo (Balance) dos clientes"
 cc |>
   ggplot(aes(x = balance)) +
   geom_histogram(bins = 40, fill = "#2c7fb8", color = "white") +
-  labs(x = "Balance", y = "Customers") +
+  labs(x = "Saldo (Balance)", y = "Número de clientes") +
   theme_minimal()
 ```

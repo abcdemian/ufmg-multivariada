@@ -1,10 +1,10 @@
-## Introduction
+## Introdução
 
-Brief overview of the Credit Card Dataset (`arjunbhasin2013/ccdata`) and the objectives of our multivariate analysis (e.g., customer segmentation, dimensionality reduction).
+Breve apresentação do conjunto de dados de cartões de crédito (`arjunbhasin2013/ccdata`) e dos objetivos da nossa análise multivariada (por exemplo, segmentação de clientes e redução de dimensionalidade).
 
-### Data Acquisition
+### Aquisição dos Dados
 
-The raw dataset is downloaded from Kaggle using `kagglehub` and saved into `data/raw/`:
+O conjunto de dados bruto é baixado do Kaggle usando `kagglehub` e salvo em `data/raw/`:
 
 ```{python}
 #| eval: false
@@ -27,11 +27,11 @@ for file in cache_path.glob("*.csv"):
     print(f"Saved: {dest}")
 ```
 
-### Dataset Preview
+### Prévia dos Dados
 
 ```{python}
 #| label: tbl-dataset-preview
-#| tbl-cap: "First 5 rows of the Credit Card Dataset"
+#| tbl-cap: "Primeiras 5 linhas do conjunto de dados de cartões de crédito"
 #| output: asis
 from pathlib import Path
 import pandas as pd

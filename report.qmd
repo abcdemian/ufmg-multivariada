@@ -8,6 +8,7 @@ author:
   - "Glaucio"
   - "Daiane?"
 date: today
+lang: pt-BR
 format: html
 ---
 
