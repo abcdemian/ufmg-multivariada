@@ -1,0 +1,18 @@
+---
+title: "Seminário - Grupo 7"
+subtitle: "2026/2 Estatística Multivariada Computacional — UFMG"
+author:
+  - "Arthur"
+  - "Demian"
+  - "Giovanna"
+  - "Glaucio"
+  - "Daiane?"
+date: today
+format: html
+---
+
+{{< include sections/01_intro.qmd >}}
+
+{{< include sections/02_eda.qmd >}}
+
+{{< include sections/03_analysis.qmd >}}

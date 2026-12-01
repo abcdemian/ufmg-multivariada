@@ -1,0 +1,41 @@
+## Introduction
+
+Brief overview of the Credit Card Dataset (`arjunbhasin2013/ccdata`) and the objectives of our multivariate analysis (e.g., customer segmentation, dimensionality reduction).
+
+### Data Acquisition
+
+The raw dataset is downloaded from Kaggle using `kagglehub` and saved into `data/raw/`:
+
+``` {.python filename="python/download_data.py"}
+from pathlib import Path
+import shutil
+import kagglehub
+
+# Download latest version from Kaggle (no account required for public datasets)
+cache_path = Path(kagglehub.dataset_download("arjunbhasin2013/ccdata"))
+
+# Save CSV into project-local data/raw/
+project_root = Path(__file__).resolve().parents[1]
+raw_dir = project_root / "data" / "raw"
+raw_dir.mkdir(parents=True, exist_ok=True)
+
+for file in cache_path.glob("*.csv"):
+    dest = raw_dir / file.name
+    shutil.copy2(file, dest)
+    print(f"Saved: {dest}")
+```
+
+### Dataset Preview
+
+```{python}
+#| label: tbl-dataset-preview
+#| tbl-cap: "First 5 rows of the Credit Card Dataset"
+#| output: asis
+from pathlib import Path
+import pandas as pd
+
+root = next(p for p in [Path.cwd(), *Path.cwd().parents] if (p / "data" / "raw").exists())
+df = pd.read_csv(root / "data" / "raw" / "CC GENERAL.csv")
+html_table = df.head(5).to_html(index=False, classes="table table-striped table-sm")
+print(f'<div style="overflow-x: auto;">{html_table}</div>')
+```

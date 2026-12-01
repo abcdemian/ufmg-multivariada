@@ -1,0 +1,39 @@
+# R
+.Rhistory
+.RData
+.Ruserdata
+.Renviron
+
+# renv (commit renv.lock, .Rprofile, renv/activate.R; ignore library)
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/sandbox/
+renv/staging/
+
+# Quarto
+/.quarto/
+*_files/
+*_cache/
+*.html
+!report.html
+*.pdf
+*.docx
+
+# Data (regenerated via R/00_download_data.R)
+data/raw/
+*.zip
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# OS
+.DS_Store
+Thumbs.db
+
+**/*.quarto_ipynb

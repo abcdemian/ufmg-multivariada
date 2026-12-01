@@ -1,0 +1,33 @@
+## Exploratory Data Analysis
+
+```{r}
+#| label: eda-summary
+library(here)
+library(tidyverse)
+library(janitor)
+
+here::i_am("sections/02_eda.qmd")
+
+cc <- read_csv(here("data", "raw", "CC GENERAL.csv"), show_col_types = FALSE) |>
+  clean_names()
+
+tibble(
+  metric = c("Observations", "Variables", "Columns with Missing Values"),
+  value  = c(
+    nrow(cc),
+    ncol(cc),
+    sum(colSums(is.na(cc)) > 0)
+  )
+) |>
+  knitr::kable()
+```
+
+```{r}
+#| label: fig-balance-dist
+#| fig-cap: "Distribution of Credit Card Balances"
+cc |>
+  ggplot(aes(x = balance)) +
+  geom_histogram(bins = 40, fill = "#2c7fb8", color = "white") +
+  labs(x = "Balance", y = "Customers") +
+  theme_minimal()
+```
