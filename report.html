@@ -2710,7 +2710,7 @@ TENURE : Tenure of credit card service for user</code></pre>
 <div id="tbl-eda-skim" class="cell quarto-float quarto-figure quarto-figure-center anchored">
 <figure class="quarto-float quarto-float-tbl figure">
 <figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-eda-skim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Tabela 2: Resumo estatístico geral das variáveis do conjunto de dados
+Tabela 2: Sumário estatístico das variáveis do conjunto de dados
 </figcaption>
 <div aria-describedby="tbl-eda-skim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
 <div class="cell-output-display">
@@ -2976,11 +2976,11 @@ Tabela 2: Resumo estatístico geral das variáveis do conjunto de dados
 <h4 class="anchored" data-anchor-id="primeiras-impressões">Primeiras Impressões</h4>
 <p>Algumas considerações, inicialmente focando mais na dimensão de <strong>risco de crédito</strong> e comportamento financeiro:</p>
 <ul>
-<li><strong>Fatura e limite (<code>balance</code>, <code>balance_frequency</code>, <code>credit_limit</code>)</strong> Uma fatura de valor alto indica risco maior, frequência de atualização do “saldo” por si só não indica muito, e limite de crédito alto presumidamente indica uma saúde financeira melhor.</li>
-<li><strong>Compras (<code>purchases</code>, <code>oneoff_purchases</code>, <code>installments_purchases</code>)</strong> É mais relevante olhar o valor total comprometido, isto é, <code>purchases / credit_limit</code>. Um valor alto de <code>oneoff_purchases</code> pode indicar um menor controle financeiro do cliente.</li>
-<li><strong>Saque no cartão (<code>cash_advance</code>)</strong> É essencialmente uma conversão de limite em saldo, pode indicar endividamento.</li>
-<li><strong>Frequências e contagens (<code>*_frequency</code>, <code>*_trx</code>)</strong> Variáveis correlacionadas por natureza.</li>
-<li><strong>Pagamentos (<code>payments</code>, <code>minimum_payments</code>, <code>prc_full_payment</code>)</strong> Valores altos indicam um bom pagador, importante comparar com o valor da fatura.</li>
+<li><strong>Fatura e limite (<code>balance</code>, <code>balance_frequency</code>, <code>credit_limit</code>):</strong> Uma fatura de valor alto indica risco maior, frequência de atualização do “saldo” por si só não indica muito, e limite de crédito alto presumidamente indica uma saúde financeira melhor.</li>
+<li><strong>Compras (<code>purchases</code>, <code>oneoff_purchases</code>, <code>installments_purchases</code>):</strong> É mais relevante olhar o valor total comprometido, isto é, <code>purchases / credit_limit</code>. Um valor alto de <code>oneoff_purchases</code> pode indicar um menor controle financeiro do cliente.</li>
+<li><strong>Saque no cartão (<code>cash_advance</code>):</strong> É essencialmente uma conversão de limite em saldo, pode indicar endividamento.</li>
+<li><strong>Frequências e contagens (<code>*_frequency</code>, <code>*_trx</code>):</strong> Variáveis correlacionadas por natureza.</li>
+<li><strong>Pagamentos (<code>payments</code>, <code>minimum_payments</code>, <code>prc_full_payment</code>):</strong> Valores altos indicam um bom pagador, importante comparar com o valor da fatura.</li>
 </ul>
 <p>No geral é importante considerar a variável <code>tenure</code> pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com <code>tenure</code> menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.</p>
 <p>Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma excessão importante é <code>purchases_frequency</code> que é bimodal. Já <code>balance_frequency</code> tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o “saldo” se atualize automaticamente no sistema original dos dados.</p>

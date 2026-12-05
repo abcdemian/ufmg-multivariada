@@ -1,6 +1,6 @@
 ---
 title: "Seminário - Grupo 7"
-subtitle: "2026/2 Estatística Multivariada Computacional — UFMG"
+subtitle: "2026/2 Estatística Multivariada Computacional - UFMG"
 author:
   - "Arthur"
   - "Demian"

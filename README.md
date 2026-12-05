@@ -1,21 +1,23 @@
-# Seminário — Grupo 7 (Estatística Multivariada Computacional — UFMG)
+# Seminário - Grupo 7 (Estatística Multivariada Computacional - UFMG)
 
-Projeto colaborativo em **R / Python + Quarto** para análise multivariada do conjunto de dados [Credit Card Dataset for Clustering (Kaggle)](https://www.kaggle.com/datasets/arjunbhasin2013/ccdata).
+Trabalho em **R/Python + Quarto** para análise multivariada do conjunto de dados [Credit Card Dataset for Clustering (Kaggle)](https://www.kaggle.com/datasets/arjunbhasin2013/ccdata).
+
+Utilizei LLMs pra estruturar o projeto, pensando em desenvolver de forma colaborativa um relatório usando Quarto. Para *renderizar* o relatório é necessário ter instalado R, Python, Quarto, pacotes etc.
 
 ## Estrutura do Projeto
 
 ```text
 ufmg-multivariada/
-├── _quarto.yml            # Configurações compartilhadas do Quarto (pt-BR, HTML autocontido)
+├── _quarto.yml            # Configurações compartilhadas do Quarto
 ├── data/
-│   └── raw/               # CSV bruto baixado do Kaggle (ignorado pelo Git)
+│   └── raw/               # CSV baixado
 ├── python/
-│   └── download_data.py   # Baixa o CSV do Kaggle anonimamente via kagglehub
+│   └── download_data.py   # Baixa o CSV do Kaggle via kagglehub
 ├── R/
-│   ├── download_data.R    # Alternativa em R puro para baixar o CSV (opcional)
-│   └── eda.R              # Script de limpeza e análise exploratória em R
+│   ├── download_data.R    # Alternativa em R base para baixar o CSV (opcional)
+│   └── eda.R              # Script "rascunho" de limpeza e EDA em R
 ├── outputs/
-│   └── figures/           # Figuras exportadas (ex.: para uso em slides)
+│   └── figures/           # Figuras exportadas
 ├── sections/              # Seções modulares do relatório (editar separadamente)
 │   ├── intro.qmd
 │   ├── exploratoria.qmd
@@ -25,6 +27,8 @@ ufmg-multivariada/
 ```
 
 ## Primeiros Passos
+
+Cada um pode adicionar scripts R/Python "pontuais" nas respectivas pastas, e o desenvolvimento de sua parte do relatório na pasta `sections`. A renderização do relatório vou fazer localmente, então cada integrante desenvolve e renderiza apenas sua própria seção.
 
 ### 1. Clonar o repositório
 ```bash
@@ -38,13 +42,12 @@ Usando Python:
 pip install kagglehub pandas
 python python/download_data.py
 ```
-*(Alternativa em R puro, caso não tenha Python instalado: `Rscript R/download_data.R`)*
+*(Alternativa em R base, caso não tenha Python instalado: `Rscript R/download_data.R`)*
 
 ### 3. Renderizar o relatório (opcional)
 ```bash
 quarto render report.qmd
 ```
-> **Nota:** Como `report.qmd` combina trechos em Python e R, para renderizar o documento completo localmente é necessário ter Python (`pandas`) e R (`tidyverse`, `here`, `janitor`, `reticulate`).
 
 ## Como Colaborar no GitHub
 
@@ -54,8 +57,9 @@ quarto render report.qmd
    git pull
    git checkout -b minha-secao
    ```
-2. **Edite ou crie arquivos** em `sections/`, `R/` ou `python/` na linguagem que preferir (R ou Python).
+2. **Edite ou crie arquivos** em `sections/`, `R/` ou `python/` na linguagem que preferir.
    - Se criar uma nova seção (ex.: `sections/pca.qmd`), inclua `{{< include sections/pca.qmd >}}` em `report.qmd` ou avise no Pull Request.
+
 3. **Envie sua branch e abra um Pull Request:**
    ```bash
    git add sections/ R/ python/

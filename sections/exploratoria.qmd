@@ -15,7 +15,10 @@ library(scales)
 
 here::i_am("sections/exploratoria.qmd")
 
-df <- read_csv(here("data", "raw", "CC GENERAL.csv"), show_col_types = FALSE) |>
+df <- read_csv(
+  here("data", "raw", "CC GENERAL.csv"),
+  show_col_types = FALSE
+  ) |>
   clean_names() |>
   mutate(cust_id = as.character(cust_id))
 ```
@@ -24,7 +27,7 @@ Note que `clean_names()` transforma o nome das colunas em snake_case.
 
 ```{r}
 #| label: tbl-eda-skim
-#| tbl-cap: "Resumo estatístico geral das variáveis do conjunto de dados"
+#| tbl-cap: "Sumário estatístico das variáveis do conjunto de dados"
 #| echo: false
 df |>
   select(-cust_id) |>
@@ -37,15 +40,15 @@ df |>
 
 Algumas considerações, inicialmente focando mais na dimensão de **risco de crédito** e comportamento financeiro:
 
-- **Fatura e limite (`balance`, `balance_frequency`, `credit_limit`)**
+- **Fatura e limite (`balance`, `balance_frequency`, `credit_limit`):**
 Uma fatura de valor alto indica risco maior, frequência de atualização do "saldo" por si só não indica muito, e limite de crédito alto presumidamente indica uma saúde financeira melhor.
-- **Compras (`purchases`, `oneoff_purchases`, `installments_purchases`)**
+- **Compras (`purchases`, `oneoff_purchases`, `installments_purchases`):**
 É mais relevante olhar o valor total comprometido, isto é, `purchases / credit_limit`. Um valor alto de `oneoff_purchases` pode indicar um menor controle financeiro do cliente.
-- **Saque no cartão (`cash_advance`)**
+- **Saque no cartão (`cash_advance`):**
 É essencialmente uma conversão de limite em saldo, pode indicar endividamento.
-- **Frequências e contagens (`*_frequency`, `*_trx`)**
+- **Frequências e contagens (`*_frequency`, `*_trx`):**
 Variáveis correlacionadas por natureza.
-- **Pagamentos (`payments`, `minimum_payments`, `prc_full_payment`)**
+- **Pagamentos (`payments`, `minimum_payments`, `prc_full_payment`):**
 Valores altos indicam um bom pagador, importante comparar com o valor da fatura.
 
 No geral é importante considerar a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
@@ -57,7 +60,6 @@ Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria d
 ### Qualidade dos Dados
 
 Primeiramente, não existem clientes com ID duplicado. A coluna `credit_limit` tem um valor faltante e `minimum_payments` tem 313. Um único cliente não tem registro de `credit_limit`, possivelmente faz sentido removê-lo das análises.
-
 
 #### Valores ausentes em `minimum_payments`
 

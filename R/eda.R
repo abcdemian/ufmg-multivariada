@@ -142,14 +142,14 @@ df |>
         "40% a 60%",
         "60% a 80%",
         "80% a 100%",
-        "> 100%\n(Over-limit)"
+        "> 100%"
       )
     )
   ) |>
   count(faixa_utilizacao) |>
   mutate(
     pct = n / sum(n),
-    over_limit = faixa_utilizacao == "> 100%\n(Over-limit)"
+    over_limit = faixa_utilizacao == "> 100%"
   ) |>
   ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
   geom_col(show.legend = FALSE) +
@@ -170,24 +170,6 @@ df |>
 #
 #
 #
-
-# ==============================================================================
-# 4. Distribuições, Zeros, Assimetria e Outliers
-# ==============================================================================
-
-# Diagnóstico de zeros, mediana vs média e cauda longa por variável numérica
-df |>
-  select(-cust_id) |>
-  pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
-  summarise(
-    pct_zero = label_percent(accuracy = 0.1)(mean(valor == 0, na.rm = TRUE)),
-    mediana = round(median(valor, na.rm = TRUE), 2),
-    media = round(mean(valor, na.rm = TRUE), 2),
-    p99 = round(quantile(valor, 0.99, na.rm = TRUE), 2),
-    maximo = round(max(valor, na.rm = TRUE), 2),
-    .by = variavel
-  ) |>
-  print(n = Inf)
 
 # Histogramas na escala original (evidencia forte assimetria à direita)
 df |>
@@ -228,10 +210,6 @@ df |>
   ) +
   theme_minimal(base_size = 10)
 
-# ==============================================================================
-# 5. Correlações e Multicolinearidade
-# ==============================================================================
-
 # Matriz de correlação de Pearson ordenada por agrupamento hierárquico
 df |>
   select(-cust_id) |>
@@ -261,9 +239,6 @@ df |>
   mutate(r = round(r, 3)) |>
   print(n = Inf)
 
-# ==============================================================================
-# 6. Relações-Chave e Perfis Comportamentais
-# ==============================================================================
 
 # Combinação de uso: compras vs. saque (cash advance)
 df |>
