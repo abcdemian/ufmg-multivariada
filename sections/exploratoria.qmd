@@ -1,34 +1,186 @@
-## Análise Exploratória de Dados
+## Análise Exploratória
+
+### Visão Geral dos Dados
+
+Antes da análise exploratória, o snippet abaixo (agora em R) traz os pacotes utilizados, o carregamento e a preparação dos dados.
 
 ```{r}
-#| label: tbl-eda-summary
-#| tbl-cap: "Resumo geral do conjunto de dados"
+#| label: eda-setup
+#| code-fold: false
 library(here)
 library(tidyverse)
 library(janitor)
+library(skimr)
+library(scales)
 
 here::i_am("sections/exploratoria.qmd")
 
-cc <- read_csv(here("data", "raw", "CC GENERAL.csv"), show_col_types = FALSE) |>
-  clean_names()
+df <- read_csv(here("data", "raw", "CC GENERAL.csv"), show_col_types = FALSE) |>
+  clean_names() |>
+  mutate(cust_id = as.character(cust_id))
+```
 
-tibble(
-  Métrica = c("Observações", "Variáveis", "Colunas com valores ausentes"),
-  Valor   = c(
-    nrow(cc),
-    ncol(cc),
-    sum(colSums(is.na(cc)) > 0)
-  )
-) |>
+Note que `clean_names()` transforma o nome das colunas em snake_case.
+
+```{r}
+#| label: tbl-eda-skim
+#| tbl-cap: "Resumo estatístico geral das variáveis do conjunto de dados"
+#| echo: false
+df |>
+  select(-cust_id) |>
+  skim() |>
+  yank("numeric") |>
+  knitr::kable(digits = 2)
+```
+
+#### Primeiras Impressões
+
+Algumas considerações, inicialmente focando mais na dimensão de **risco de crédito** e comportamento financeiro:
+
+- **Fatura e limite (`balance`, `balance_frequency`, `credit_limit`)**
+Uma fatura de valor alto indica risco maior, frequência de atualização do "saldo" por si só não indica muito, e limite de crédito alto presumidamente indica uma saúde financeira melhor.
+- **Compras (`purchases`, `oneoff_purchases`, `installments_purchases`)**
+É mais relevante olhar o valor total comprometido, isto é, `purchases / credit_limit`. Um valor alto de `oneoff_purchases` pode indicar um menor controle financeiro do cliente.
+- **Saque no cartão (`cash_advance`)**
+É essencialmente uma conversão de limite em saldo, pode indicar endividamento.
+- **Frequências e contagens (`*_frequency`, `*_trx`)**
+Variáveis correlacionadas por natureza.
+- **Pagamentos (`payments`, `minimum_payments`, `prc_full_payment`)**
+Valores altos indicam um bom pagador, importante comparar com o valor da fatura.
+
+No geral é importante considerar a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
+
+Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma excessão importante é `purchases_frequency` que é bimodal. Já `balance_frequency` tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o "saldo" se atualize automaticamente no sistema original dos dados.
+
+---
+
+### Qualidade dos Dados
+
+Primeiramente, não existem clientes com ID duplicado. A coluna `credit_limit` tem um valor faltante e `minimum_payments` tem 313. Um único cliente não tem registro de `credit_limit`, possivelmente faz sentido removê-lo das análises.
+
+
+#### Valores ausentes em `minimum_payments`
+
+No geral, ocorre em clientes com pagamento zerado ou muito baixo. Quase 80% dos clientes sem `minimum_payments` têm valor total pago menor ou igual a \$100, e metade possui `balance` (saldo devedor/fatura) inferior a \$17.
+
+```{r}
+#| label: tbl-min-pay-na
+#| tbl-cap: "Comparação entre clientes com e sem valor faltante em minimum_payments"
+df |>
+  mutate(min_pay_na = is.na(minimum_payments)) |>
+  summarise(
+    n = n(),
+    pct_payments_leq100 = label_percent(accuracy = 0.1)(mean(payments <= 100)),
+    median_balance = round(median(balance), 2),
+    median_purchases = round(median(purchases), 2),
+    median_payments = round(median(payments), 2),
+    mean_cash_advance = round(mean(cash_advance), 2),
+    .by = min_pay_na
+  ) |>
   knitr::kable()
 ```
 
+Existe um subconjunto curioso de clientes que **não possuem `minimum_payments` registrado, mas realizaram algum pagamento (`payments > 0`)**:
+
 ```{r}
-#| label: fig-balance-dist
-#| fig-cap: "Distribuição do saldo (Balance) dos clientes"
-cc |>
-  ggplot(aes(x = balance)) +
-  geom_histogram(bins = 40, fill = "#2c7fb8", color = "white") +
-  labs(x = "Saldo (Balance)", y = "Número de clientes") +
+#| label: eda-min-pay-na-paid
+df |>
+  filter(is.na(minimum_payments), payments > 0) |>
+  glimpse()
+```
+
+Possivelmente `minimum_payments` é o menor valor histórico de fatura de cada cliente.
+
+
+#### Distribuição de `tenure`
+
+A grande maioria dos clientes (~85%) possui uma janela de observação de 12 meses.
+
+```{r}
+#| label: tbl-tenure-dist
+#| tbl-cap: "Distribuição da janela de observação (tenure) em meses"
+df |>
+  count(tenure) |>
+  mutate(pct = label_percent(accuracy = 0.1)(n / sum(n))) |>
+  knitr::kable()
+```
+
+#### Relação entre `purchases`, `oneoff_purchases` e `installments_purchases`
+
+No geral, o valor total de compras (`purchases`) corresponde à soma de compras à vista (`oneoff_purchases`) e compras parceladas (`installments_purchases`), porém existem 19 casos onde o valor não bate. Em todos eles, `purchases` aparece **abaixo** da soma das 2 formas de pagamento:
+
+```{r}
+#| label: tbl-purchases-diff
+#| tbl-cap: "Registros em que purchases difere de oneoff_purchases + installments_purchases"
+df |>
+  filter(
+    !near(abs(purchases - (oneoff_purchases + installments_purchases)), 0)
+  ) |>
+  select(
+    cust_id,
+    purchases,
+    oneoff_purchases,
+    installments_purchases
+  ) |>
+  mutate(diff = round(purchases - (oneoff_purchases + installments_purchases), 2)) |>
+  knitr::kable()
+```
+
+#### Frequências Incompatíveis
+
+Foi identificado **1 caso** com valor total de compras zerado e frequência de compras positiva, possivelmente deve ser removido das análises. Além disso, existem **8 casos** de frequência acima de 100%, todos pertencentes a clientes com `tenure < 12`, o que sugere um possível erro no cálculo do denominador na origem dos dados. Não há casos de frequência inferior a 0%.
+
+```{r}
+#| label: eda-impossible-freq
+df |>
+  filter(if_any(ends_with("frequency"), \(x) x > 1 | x < 0)) |>
+  select(cust_id, tenure, cash_advance, cash_advance_frequency, cash_advance_trx) |>
+  knitr::kable()
+```
+
+---
+
+### Utilização do Limite de Crédito
+
+Analisando o percentual do limite consumido (`balance / credit_limit`), observa-se uma grande concentração de clientes na faixa de baixo uso, um segundo pico expressivo próximo ao limite e **2,5% dos clientes** acima do limite contratado (juros rotativos ou algo assim). Essa "dimensão" pode ser relevante em termos de análise fatorial.
+
+```{r}
+#| label: fig-credit-utilization
+#| fig-cap: "Distribuição da utilização do limite de crédito (balance / credit_limit)"
+df |>
+  filter(!is.na(credit_limit), credit_limit > 0) |>
+  mutate(
+    faixa_utilizacao = cut(
+      balance / credit_limit,
+      breaks = c(-Inf, 0.2, 0.4, 0.6, 0.8, 1, Inf),
+      labels = c(
+        "0% a 20%",
+        "20% a 40%",
+        "40% a 60%",
+        "60% a 80%",
+        "80% a 100%",
+        "> 100%"
+      )
+    )
+  ) |>
+  count(faixa_utilizacao) |>
+  mutate(
+    pct = n / sum(n),
+    over_limit = faixa_utilizacao == "> 100%"
+  ) |>
+  ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(label = str_glue("{n}\n({percent(pct, accuracy = 0.1)})")),
+    vjust = -0.25,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  labs(
+    title = "Utilização do limite de crédito pelos clientes",
+    x = "Percentual do limite consumido (balance / credit_limit)",
+    y = "Número de clientes"
+  ) +
   theme_minimal()
 ```

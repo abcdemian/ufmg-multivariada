@@ -1,14 +1,15 @@
 ## Introdução
 
-Breve apresentação do conjunto de dados de cartões de crédito (`arjunbhasin2013/ccdata`) e dos objetivos da nossa análise multivariada (por exemplo, segmentação de clientes e redução de dimensionalidade).
+Relatório com análises no contexto de estatística multivariada sobre um conjunto de dados de cartões de crédito.
 
-### Aquisição dos Dados
+### Download dos Dados
 
-O conjunto de dados bruto é baixado do Kaggle usando `kagglehub` e salvo em `data/raw/`:
+Em Python, os podem ser baixado do Kaggle usando `kagglehub` e salvo em `data/raw/` com o seguinte snippet:
 
 ```{python}
 #| eval: false
 #| filename: "python/download_data.py"
+#| code-fold: false
 from pathlib import Path
 import shutil
 import kagglehub
@@ -28,6 +29,8 @@ for file in cache_path.glob("*.csv"):
 ```
 
 ### Prévia dos Dados
+
+O conjunto de dados contém **8.950 observações** (cada linha representa um titular de cartão de crédito) e **18 variáveis** (`cust_id` e 17 variáveis numéricas) que descrevem o comportamento de uso do cartão de cada cliente.
 
 ```{python}
 #| label: tbl-dataset-preview
@@ -66,3 +69,5 @@ MINIMUM_PAYMENTS : Minimum amount of payments made by user
 PRCFULLPAYMENT : Percent of full payment paid by user
 TENURE : Tenure of credit card service for user
 ```
+
+O significado de algumas variáveis não parece coincidir com o dicionário acima, por exemplo, `BALANCE` trata-se da dívida/fatura do usuário, `ONEOFF_PURCHASES` são compras à vista etc. Além disso, existem algumas inconsistências, como `CASHADVANCEFREQUENCY` acima de 100%. Mais sobre isso na seção de análise exploratória.
