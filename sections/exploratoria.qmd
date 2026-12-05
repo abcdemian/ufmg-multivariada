@@ -51,9 +51,9 @@ Variáveis correlacionadas por natureza.
 - **Pagamentos (`payments`, `minimum_payments`, `prc_full_payment`):**
 Valores altos indicam um bom pagador, importante comparar com o valor da fatura.
 
-No geral é importante considerar a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
+No geral, devemos sempre levar em conta a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
 
-Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma excessão importante é `purchases_frequency` que é bimodal. Já `balance_frequency` tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o "saldo" se atualize automaticamente no sistema original dos dados.
+Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma exceção importante é `purchases_frequency` que é bimodal. Já `balance_frequency` tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o "saldo" se atualize automaticamente no sistema original dos dados.
 
 ---
 
@@ -82,7 +82,7 @@ df |>
   knitr::kable()
 ```
 
-Existe um subconjunto curioso de clientes que **não possuem `minimum_payments` registrado, mas realizaram algum pagamento (`payments > 0`)**:
+Existe um subconjunto de clientes que **não possuem `minimum_payments` registrado, mas realizaram algum pagamento (`payments > 0`)**:
 
 ```{r}
 #| label: eda-min-pay-na-paid
@@ -173,7 +173,7 @@ df |>
   ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
   geom_col(show.legend = FALSE) +
   geom_text(
-    aes(label = str_glue("{n}\n({percent(pct, accuracy = 0.1)})")),
+    aes(label = str_glue("{n}\n({label_percent(accuracy = 0.1)(pct)})")),
     vjust = -0.25,
     size = 3.2
   ) +

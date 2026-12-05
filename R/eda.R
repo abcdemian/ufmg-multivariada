@@ -64,13 +64,6 @@ df |>
   count(cust_id) |>
   filter(n > 1)
 
-# Quantidade e percentual de NAs por coluna
-# df |>
-#   summarise(across(everything(), \(x) sum(is.na(x)))) |>
-#   pivot_longer(everything(), names_to = "variavel", values_to = "n_na") |>
-#   filter(n_na > 0) |>
-#   mutate(pct_na = label_percent(accuracy = 0.01)(n_na / nrow(df)))
-
 # Inspecionar o único caso sem credit_limit
 df |>
   filter(is.na(credit_limit)) |>
@@ -97,7 +90,6 @@ df |>
 # Tem uns caras que não tem minimum_payments mas tem algum valor pago (!???)
 df |> filter(is.na(minimum_payments), payments > 0) |> glimpse()
 
-
 # Distribuição de tenure (85% têm janela completa de 12 meses)
 df |>
   count(tenure) |>
@@ -115,7 +107,7 @@ df |>
     installments_purchases
   ) |>
   mutate(diff = purchases - (oneoff_purchases + installments_purchases))
-# No geral é sim, exceto em 19 casos, e nesses 19 todos tem purchaces ABAIXO da soma de oneoff e installments
+# No geral é sim, exceto em 19 casos, e nesses 19 todos tem purchases ABAIXO da soma de oneoff e installments
 
 # Compras zeradas mas frequência > 0
 df |>
@@ -154,7 +146,7 @@ df |>
   ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
   geom_col(show.legend = FALSE) +
   geom_text(
-    aes(label = str_glue("{n}\n({percent(pct, accuracy = 0.1)})")),
+    aes(label = str_glue("{n}\n({label_percent(accuracy = 0.1)(pct)})")),
     vjust = -0.25,
     size = 3.2
   ) +
@@ -167,13 +159,17 @@ df |>
   ) +
   theme_minimal()
 
-#
-#
-#
+# Próximas análises
 
 # Histogramas na escala original (evidencia forte assimetria à direita)
 df |>
-  select(-cust_id) |>
+  select(
+    balance,
+    credit_limit,
+    purchases,
+    payments,
+    cash_advance
+  ) |>
   pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
   ggplot(aes(x = valor)) +
   geom_histogram(bins = 35, fill = "#2c7fb8", color = "white", na.rm = TRUE) +

@@ -4,7 +4,7 @@ Relatório com análises no contexto de estatística multivariada sobre um conju
 
 ### Download dos Dados
 
-Em Python, os podem ser baixado do Kaggle usando `kagglehub` e salvo em `data/raw/` com o seguinte snippet:
+Em Python, os dados podem ser baixados do Kaggle usando `kagglehub` e salvos em `data/raw/` com o seguinte snippet:
 
 ```{python}
 #| eval: false
