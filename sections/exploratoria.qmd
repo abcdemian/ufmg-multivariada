@@ -275,7 +275,7 @@ Na escala original, as variáveis apresentam forte assimetria à direita e cauda
 
 ```{r}
 #| label: fig-dist-log1p
-#| fig-cap: "Distribuição das 5 principais variáveis na escala original e após transformação log(1 + x)"
+#| fig-cap: "Distribuição das 5 principais variáveis na escala original e após transformação log(1 + x). Destacado em cinza a faixa com o maior volume de clientes."
 #| fig-width: 8.5
 #| fig-height: 9
 make_dist_row <- function(var_name) {
