@@ -6,6 +6,7 @@ library(janitor) # clean_names()
 library(skimr)
 library(scales)
 library(corrplot)
+library(patchwork)
 
 # Working directory no meu PC é C:/Users/grams/dddemian/ufmg-especializacao/multivariada/trabalho
 here::i_am("R/eda.R")
@@ -161,11 +162,11 @@ df |>
 
 # Próximas análises
 
-# Histogramas na escala original (evidencia forte assimetria à direita)
+# Histogramas na escala original
 df |>
   select(
-    balance,
     credit_limit,
+    balance,
     purchases,
     payments,
     cash_advance
@@ -175,7 +176,7 @@ df |>
   geom_histogram(bins = 35, fill = "#2c7fb8", color = "white", na.rm = TRUE) +
   facet_wrap(~variavel, scales = "free") +
   labs(
-    title = "Distribuição das variáveis numéricas (escala original)",
+    title = "Distribuição das principais variáveis (escala original)",
     x = NULL,
     y = "Clientes"
   ) +
@@ -184,27 +185,83 @@ df |>
 # Histogramas em log1p para variáveis monetárias e de contagem
 df |>
   select(
+    credit_limit,
     balance,
     purchases,
-    oneoff_purchases,
-    installments_purchases,
-    cash_advance,
-    purchases_trx,
-    cash_advance_trx,
-    credit_limit,
     payments,
-    minimum_payments
+    cash_advance
   ) |>
   pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
   ggplot(aes(x = log1p(valor))) +
   geom_histogram(bins = 35, fill = "#41ab5d", color = "white", na.rm = TRUE) +
   facet_wrap(~variavel, scales = "free") +
   labs(
-    title = "Variáveis monetárias e de contagem após transformação log1p",
+    title = "Principais variáveis após transformação log1p",
     x = "log(1 + x)",
     y = "Clientes"
   ) +
   theme_minimal(base_size = 10)
+
+# Combinar em um plot
+df_dist <- df |>
+  select(
+    credit_limit,
+    balance,
+    purchases,
+    payments,
+    cash_advance
+  ) |>
+  pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
+  filter(!is.na(valor), valor <= 30000) |>
+  mutate(variavel = fct_inorder(variavel))
+
+p_orig <- df_dist |>
+  ggplot(aes(x = valor, fill = "Escala original")) +
+  geom_histogram(bins = 35, boundary = 0, color = "white", show.legend = TRUE) +
+  facet_wrap(~variavel, nrow = 1, scales = "free_y") +
+  scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
+  scale_fill_manual(
+    name = NULL,
+    values = c(
+      "Escala original" = "#2c7fb8",
+      "Transformação log(1 + x)" = "#41ab5d"
+    ),
+    limits = c("Escala original", "Transformação log(1 + x)"),
+    drop = FALSE
+  ) +
+  coord_cartesian(xlim = c(0, 30000)) +
+  labs(x = NULL, y = "Clientes") +
+  theme_minimal(base_size = 9) +
+  theme(
+    axis.text.y = element_blank(),
+    axis.ticks.y = element_blank()
+  )
+
+p_log <- df_dist |>
+  ggplot(aes(x = log1p(valor))) +
+  geom_histogram(bins = 35, boundary = 0, fill = "#41ab5d", color = "white") +
+  facet_wrap(~variavel, nrow = 1, scales = "free_y") +
+  coord_cartesian(xlim = c(0, log1p(30000))) +
+  labs(x = NULL, y = "Clientes") +
+  theme_minimal(base_size = 9) +
+  theme(
+    strip.text = element_blank(),
+    axis.text.y = element_blank(),
+    axis.ticks.y = element_blank()
+  )
+
+(p_orig / p_log) +
+  plot_layout(guides = "collect") +
+  plot_annotation(
+    title = "Distribuição das principais variáveis",
+    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada"
+  ) &
+  theme(
+    legend.position = "top",
+    legend.justification = "left",
+    panel.grid.major.x = element_blank(),
+    panel.grid.minor.x = element_blank()
+  )
 
 # Matriz de correlação de Pearson ordenada por agrupamento hierárquico
 df |>
