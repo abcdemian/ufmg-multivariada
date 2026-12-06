@@ -6,7 +6,6 @@ author:
   - "Demian"
   - "Giovanna"
   - "Glaucio"
-  - "Daiane?"
 date: today
 lang: pt-BR
 format: html

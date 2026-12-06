@@ -205,53 +205,101 @@ df |>
 #
 
 # Combinar em um plot
-make_dist_col <- function(var_name) {
+make_dist_row <- function(var_name) {
   d <- df |>
-    filter(!is.na(.data[[var_name]]), .data[[var_name]] <= 30000)
+    filter(!is.na(.data[[var_name]]))
 
   p1 <- ggplot(d, aes(x = .data[[var_name]])) +
-    geom_histogram(bins = 30, boundary = 0, fill = "#2c7fb8", color = "white") +
+    geom_histogram(
+      aes(fill = after_stat(count == max(count))),
+      binwidth = 500,
+      boundary = 0,
+      color = "white",
+      show.legend = FALSE
+    ) +
+    stat_bin(
+      binwidth = 500,
+      boundary = 0,
+      geom = "text",
+      aes(
+        label = after_stat(if_else(
+          count == max(count),
+          label_number(big.mark = ".", decimal.mark = ",")(count),
+          ""
+        )),
+        hjust = after_stat(if_else(x < 2500, 0, 0.5))
+      ),
+      vjust = -0.35,
+      size = 2.8,
+      fontface = "bold",
+      color = "#4a5568"
+    ) +
+    scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#4a5568")) +
     scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
-    coord_cartesian(xlim = c(0, 30000)) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+    coord_cartesian(xlim = c(0, 15000)) +
     labs(
       title = var_name,
       x = NULL,
-      y = if (var_name == "credit_limit") "Clientes" else NULL
+      y = "Clientes"
     ) +
     theme_minimal(base_size = 9) +
     theme(
-      plot.title = element_text(face = "bold", hjust = 0.5, size = 9),
+      plot.title = element_text(face = "bold", hjust = 0, size = 9.5),
       panel.grid = element_blank(),
       axis.text.y = element_blank(),
       axis.ticks.y = element_blank(),
       axis.line.x = element_line(color = "grey75", linewidth = 0.3),
-      plot.margin = margin(4, 5, 2, 5)
+      plot.margin = margin(4, 10, 4, 6)
     )
 
   p2 <- ggplot(d, aes(x = log1p(.data[[var_name]]))) +
-    geom_histogram(bins = 30, boundary = 0, fill = "#41ab5d", color = "white") +
-    coord_cartesian(xlim = c(0, log1p(30000))) +
-    labs(
-      x = NULL,
-      y = if (var_name == "credit_limit") "Clientes" else NULL
+    geom_histogram(
+      aes(fill = after_stat(count == max(count))),
+      binwidth = 0.25,
+      boundary = 0,
+      color = "white",
+      show.legend = FALSE
     ) +
+    stat_bin(
+      binwidth = 0.25,
+      boundary = 0,
+      geom = "text",
+      aes(
+        label = after_stat(if_else(
+          count == max(count),
+          label_number(big.mark = ".", decimal.mark = ",")(count),
+          ""
+        )),
+        hjust = after_stat(if_else(x < 1.2, 0, 0.5))
+      ),
+      vjust = -0.35,
+      size = 2.8,
+      fontface = "bold",
+      color = "#4a5568"
+    ) +
+    scale_fill_manual(values = c("FALSE" = "#41ab5d", "TRUE" = "#4a5568")) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+    coord_cartesian(xlim = c(0, log1p(15000))) +
+    labs(title = " ", x = NULL, y = NULL) +
     theme_minimal(base_size = 9) +
     theme(
+      plot.title = element_text(size = 9.5),
       panel.grid = element_blank(),
       axis.text.y = element_blank(),
       axis.ticks.y = element_blank(),
       axis.line.x = element_line(color = "grey75", linewidth = 0.3),
-      plot.margin = margin(2, 5, 4, 5)
+      plot.margin = margin(4, 6, 4, 10)
     )
 
-  wrap_elements(panel = p1 / p2) +
+  wrap_elements(panel = p1 | p2) +
     theme(
       plot.background = element_rect(
         color = "grey82",
         fill = "white",
         linewidth = 0.5
       ),
-      plot.margin = margin(4, 6, 4, 6)
+      plot.margin = margin(3, 4, 3, 4)
     )
 }
 
@@ -282,14 +330,14 @@ p_legend <- tibble(
   wrap_plots(
     map(
       c("credit_limit", "balance", "purchases", "payments", "cash_advance"),
-      make_dist_col
+      make_dist_row
     ),
-    nrow = 1
+    ncol = 1
   )) +
-  plot_layout(heights = c(0.06, 1)) +
+  plot_layout(heights = c(0.04, 1)) +
   plot_annotation(
     title = "Distribuição das 5 principais variáveis",
-    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada",
+    subtitle = "Eixo X truncado em 15k na escala original e em ~9.6 na escala transformada",
     theme = theme()
   )
 
@@ -481,7 +529,141 @@ df |>
   labs(
     title = "Utilização do limite vs. Proporção de pagamento integral",
     subtitle = "Utilização truncada em 150% para visualização",
-    x = "Balance / Credit Limit",
-    y = "PRC Full Payment"
+    x = "balance / credit_limitt",
+    y = "prc_full_payment"
   ) +
   theme_minimal()
+
+# Utilização do limite (faixas de 20% e > 100%) vs. média de pagamento integral
+df |>
+  filter(!is.na(credit_limit), credit_limit > 0) |>
+  mutate(
+    faixa_utilizacao = cut(
+      balance / credit_limit,
+      breaks = c(-Inf, 0.2, 0.4, 0.6, 0.8, 1, Inf),
+      labels = c(
+        "0% a 20%",
+        "20% a 40%",
+        "40% a 60%",
+        "60% a 80%",
+        "80% a 100%",
+        "> 100%"
+      )
+    )
+  ) |>
+  summarise(
+    media_full_payment = mean(prc_full_payment),
+    n = n(),
+    .by = faixa_utilizacao
+  ) |>
+  mutate(over_limit = faixa_utilizacao == "> 100%") |>
+  ggplot(aes(x = faixa_utilizacao, y = media_full_payment, fill = over_limit)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(label = label_percent(accuracy = 0.1)(media_full_payment)),
+    vjust = -0.35,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
+  scale_y_continuous(
+    labels = label_percent(),
+    expand = expansion(mult = c(0, 0.14))
+  ) +
+  labs(
+    title = "Pagamento integral médio por faixa de utilização do limite",
+    x = "Percentual do limite consumido (balance / credit_limit)",
+    y = "Média de pagamento integral (prc_full_payment)"
+  ) +
+  theme_minimal()
+
+# Gráfico combinado: utilização do limite (contagem + pagamento integral médio)
+df_util <- df |>
+  filter(!is.na(credit_limit), credit_limit > 0) |>
+  mutate(
+    faixa_utilizacao = cut(
+      balance / credit_limit,
+      breaks = c(-Inf, 0.2, 0.4, 0.6, 0.8, 1, Inf),
+      labels = c(
+        "0% a 20%",
+        "20% a 40%",
+        "40% a 60%",
+        "60% a 80%",
+        "80% a 100%",
+        "> 100%"
+      )
+    )
+  ) |>
+  summarise(
+    n = n(),
+    media_full_payment = mean(prc_full_payment),
+    min_credit_limit = min(credit_limit),
+    media_credit_limit = mean(credit_limit),
+    max_credit_limit = max(credit_limit),
+    .by = faixa_utilizacao
+  ) |>
+  arrange(faixa_utilizacao) |>
+  mutate(
+    pct = n / sum(n),
+    over_limit = faixa_utilizacao == "> 100%"
+  )
+
+p_util_n <- df_util |>
+  ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(label = str_glue("{n}\n({label_percent(accuracy = 0.1)(pct)})")),
+    vjust = -0.25,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
+  labs(
+    subtitle = "Distribuição de clientes por faixa",
+    x = NULL,
+    y = "Número de clientes"
+  ) +
+  theme_minimal()
+
+p_util_fp <- df_util |>
+  ggplot(aes(x = faixa_utilizacao, y = media_full_payment, fill = over_limit)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(
+      label = str_glue(
+        "{label_percent(accuracy = 0.1)(media_full_payment)}\n(n = {n})"
+      )
+    ),
+    vjust = -0.25,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
+  scale_y_continuous(
+    labels = label_percent(),
+    expand = expansion(mult = c(0, 0.2))
+  ) +
+  labs(
+    subtitle = "Média de pagamento integral por faixa",
+    x = "Percentual do limite consumido (balance / credit_limit)",
+    y = "Média de prc_full_payment"
+  ) +
+  theme_minimal()
+
+(p_util_n / p_util_fp) +
+  plot_annotation(
+    title = "Utilização do limite de crédito e pagamento integral",
+    theme = theme()
+  )
+
+# Tabela resumo por faixa de utilização (inclui limite de crédito médio)
+df_util |>
+  mutate(
+    faixa_utilizacao,
+    n,
+    pct = label_percent(accuracy = 0.1)(pct),
+    media_full_payment = label_percent(accuracy = 0.1)(media_full_payment),
+    across(
+      c(min_credit_limit, media_credit_limit, max_credit_limit),
+      label_dollar(accuracy = 1, big.mark = ".", decimal.mark = ",")
+    ),
+    .keep = "none"
+  )

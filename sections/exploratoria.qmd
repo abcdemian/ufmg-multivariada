@@ -25,7 +25,7 @@ df <- read_csv(
   mutate(cust_id = as.character(cust_id))
 ```
 
-Note que `clean_names()` transforma o nome das colunas em snake_case.
+Note que `janitor::clean_names()` transforma o nome das colunas em snake_case.
 
 ```{r}
 #| label: tbl-eda-skim
@@ -37,6 +37,8 @@ df |>
   yank("numeric") |>
   knitr::kable(digits = 2)
 ```
+
+Esse sumário gerado por `skimr::skim()` traz as principais estatísticas descritivas das variáveis. Pela assimetria dos dados, a média e o desvio padrão não sumarizam o comportamento adequadamente.
 
 #### Primeiras Impressões
 
@@ -53,9 +55,9 @@ Variáveis correlacionadas por natureza.
 - **Pagamentos (`payments`, `minimum_payments`, `prc_full_payment`):**
 Valores altos indicam um bom pagador, importante comparar com o valor da fatura.
 
-No geral, devemos sempre levar em conta a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
+É importante notar o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma exceção importante é `purchases_frequency` que é bimodal. Já `balance_frequency` tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o "saldo" se atualize automaticamente no sistema original dos dados.
 
-Outro ponto a se notar é o comportamento assimétrico (à direita) da maioria das variáveis, algo comum em dados financeiros. Uma exceção importante é `purchases_frequency` que é bimodal. Já `balance_frequency` tende ser 100% (ou próximo disso) na maioria das vezes, o que nesse caso pode indicar que a variável é pouco informativa, talvez o "saldo" se atualize automaticamente no sistema original dos dados.
+No geral, devemos sempre levar em conta a variável `tenure` pois clientes com uma janela de observação de 12 meses obviamente tendem a ter valores acumulados maiores nas variáveis mensuradas se comparado aos com `tenure` menor. Isso é relevente pensando em redução de dimensionalidade e feature engineering.
 
 ---
 
@@ -93,7 +95,7 @@ df |>
   glimpse()
 ```
 
-Possivelmente `minimum_payments` é o menor valor histórico de fatura de cada cliente.
+Esses clientes no geral têm `balance` zerado (ou próximo disso). Possivelmente `minimum_payments` é o menor valor histórico de fatura de cada cliente.
 
 
 #### Distribuição de `tenure`
@@ -150,8 +152,9 @@ Analisando o percentual do limite consumido (`balance / credit_limit`), observa-
 
 ```{r}
 #| label: fig-credit-utilization
-#| fig-cap: "Distribuição da utilização do limite de crédito (balance / credit_limit)"
-df |>
+#| fig-cap: "Distribuição da utilização do limite de crédito (balance / credit_limit) e média de pagamento integral"
+#| fig-height: 7
+df_util <- df |>
   filter(!is.na(credit_limit), credit_limit > 0) |>
   mutate(
     faixa_utilizacao = cut(
@@ -167,11 +170,21 @@ df |>
       )
     )
   ) |>
-  count(faixa_utilizacao) |>
+  summarise(
+    n = n(),
+    media_full_payment = mean(prc_full_payment),
+    min_credit_limit = min(credit_limit),
+    media_credit_limit = mean(credit_limit),
+    max_credit_limit = max(credit_limit),
+    .by = faixa_utilizacao
+  ) |>
+  arrange(faixa_utilizacao) |>
   mutate(
     pct = n / sum(n),
     over_limit = faixa_utilizacao == "> 100%"
-  ) |>
+  )
+
+p_util_n <- df_util |>
   ggplot(aes(x = faixa_utilizacao, y = n, fill = over_limit)) +
   geom_col(show.legend = FALSE) +
   geom_text(
@@ -180,73 +193,186 @@ df |>
     size = 3.2
   ) +
   scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
-  scale_y_continuous(expand = expansion(mult = c(0, 0.14))) +
+  scale_y_continuous(expand = expansion(mult = c(0, 0.18))) +
   labs(
-    title = "Utilização do limite de crédito pelos clientes",
-    x = "Percentual do limite consumido (balance / credit_limit)",
+    subtitle = "Distribuição de clientes por faixa",
+    x = NULL,
     y = "Número de clientes"
   ) +
   theme_minimal()
+
+p_util_fp <- df_util |>
+  ggplot(aes(x = faixa_utilizacao, y = media_full_payment, fill = over_limit)) +
+  geom_col(show.legend = FALSE) +
+  geom_text(
+    aes(
+      label = str_glue(
+        "{label_percent(accuracy = 0.1)(media_full_payment)}\n(n = {n})"
+      )
+    ),
+    vjust = -0.25,
+    size = 3.2
+  ) +
+  scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#e34a33")) +
+  scale_y_continuous(
+    labels = label_percent(),
+    expand = expansion(mult = c(0, 0.2))
+  ) +
+  labs(
+    subtitle = "Média de pagamento integral por faixa",
+    x = "Percentual do limite consumido (balance / credit_limit)",
+    y = "Média de prc_full_payment"
+  ) +
+  theme_minimal()
+
+(p_util_n / p_util_fp) +
+  plot_annotation(
+    title = "Utilização do limite de crédito e pagamento integral",
+    theme = theme()
+  )
 ```
+
+Nota-se que, embora a distribuição de clientes com utilização do limite acima de 20% seja aproximadamente uniforme, a inadimplência desse grupo é muito maior do que a inadimplência do grupo com utilização abaixo de 20%. Os clientes com utilização do limite abaixo de 20% em média pagam 32,5% do valor devido; os clientes com utilização de 20% a 40% pagam em média 5,7% do valor devido e assim por diante.
+
+::: {.callout-warning}
+A variável `prc_full_payment` tem muitos valores zerados, no geral talvez seja mais útil utilizar `payments`. Lembrando que 75% dos casos têm `prc_full_payment` abaixo de 0.14, o que parece improvável.
+:::
+
+
+```{r}
+#| label: tbl-credit-utilization
+#| tbl-cap: "Resumo por faixa de utilização do limite de crédito"
+df_util |>
+  mutate(
+    `Faixa de utilização` = faixa_utilizacao,
+    `Limite mínimo` = label_dollar(
+      accuracy = 1,
+      big.mark = ".",
+      decimal.mark = ","
+    )(min_credit_limit),
+    `Limite médio` = label_dollar(
+      accuracy = 1,
+      big.mark = ".",
+      decimal.mark = ","
+    )(media_credit_limit),
+    `Limite máximo` = label_dollar(
+      accuracy = 1,
+      big.mark = ".",
+      decimal.mark = ","
+    )(max_credit_limit),
+    .keep = "none"
+  ) |>
+  knitr::kable()
+```
+
+Os clientes com baixa utilização do limite (< 20%) tendem a pagar a fatura cheia, mas em média seu limite é até menor do que o de clientes em outras faixas (até 80%).
 
 ---
 
 ### Distribuição das Principais Variáveis
 
-Na escala original, as variáveis apresentam forte assimetria à direita e caudas longas, o que concentra quase toda a massa de dados próxima de zero e pode distorcer métodos sensíveis à variância e à distância. Aplicando a transformação $\log(1 + x)$ as distribuições ficam mais fáceis de comparar, evidenciando os picos próximos de zero.
+Na escala original, as variáveis apresentam forte assimetria à direita e caudas longas, o que concentra quase toda a massa de dados próxima de zero e pode distorcer métodos sensíveis à variância e à distância. Aplicando a transformação $\log(1 + x)$ as distribuições ficam mais bem comportadas, além de evidenciar os picos próximos de zero.
 
 ```{r}
 #| label: fig-dist-log1p
 #| fig-cap: "Distribuição das 5 principais variáveis na escala original e após transformação log(1 + x)"
-#| fig-width: 10
-#| fig-height: 6
-make_dist_col <- function(var_name) {
+#| fig-width: 8.5
+#| fig-height: 9
+make_dist_row <- function(var_name) {
   d <- df |>
-    filter(!is.na(.data[[var_name]]), .data[[var_name]] <= 30000)
+    filter(!is.na(.data[[var_name]]))
 
   p1 <- ggplot(d, aes(x = .data[[var_name]])) +
-    geom_histogram(bins = 30, boundary = 0, fill = "#2c7fb8", color = "white") +
+    geom_histogram(
+      aes(fill = after_stat(count == max(count))),
+      binwidth = 500,
+      boundary = 0,
+      color = "white",
+      show.legend = FALSE
+    ) +
+    stat_bin(
+      binwidth = 500,
+      boundary = 0,
+      geom = "text",
+      aes(
+        label = after_stat(if_else(
+          count == max(count),
+          label_number(big.mark = ".", decimal.mark = ",")(count),
+          ""
+        )),
+        hjust = after_stat(if_else(x < 2500, 0, 0.5))
+      ),
+      vjust = -0.35,
+      size = 2.8,
+      fontface = "bold",
+      color = "#4a5568"
+    ) +
+    scale_fill_manual(values = c("FALSE" = "#2c7fb8", "TRUE" = "#4a5568")) +
     scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
-    coord_cartesian(xlim = c(0, 30000)) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+    coord_cartesian(xlim = c(0, 15000)) +
     labs(
       title = var_name,
       x = NULL,
-      y = if (var_name == "credit_limit") "Número de clientes" else NULL
+      y = "Clientes"
     ) +
     theme_minimal(base_size = 9) +
     theme(
-      plot.title = element_text(face = "bold", hjust = 0.5, size = 9),
+      plot.title = element_text(face = "bold", hjust = 0, size = 9.5),
       panel.grid = element_blank(),
       axis.text.y = element_blank(),
       axis.ticks.y = element_blank(),
       axis.line.x = element_line(color = "grey75", linewidth = 0.3),
-      plot.margin = margin(4, 5, 2, 5)
+      plot.margin = margin(4, 10, 4, 6)
     )
 
   p2 <- ggplot(d, aes(x = log1p(.data[[var_name]]))) +
-    geom_histogram(bins = 30, boundary = 0, fill = "#41ab5d", color = "white") +
-    coord_cartesian(xlim = c(0, log1p(30000))) +
-    labs(
-      x = NULL,
-      y = if (var_name == "credit_limit") "Número de clientes" else NULL
+    geom_histogram(
+      aes(fill = after_stat(count == max(count))),
+      binwidth = 0.25,
+      boundary = 0,
+      color = "white",
+      show.legend = FALSE
     ) +
+    stat_bin(
+      binwidth = 0.25,
+      boundary = 0,
+      geom = "text",
+      aes(
+        label = after_stat(if_else(
+          count == max(count),
+          label_number(big.mark = ".", decimal.mark = ",")(count),
+          ""
+        )),
+        hjust = after_stat(if_else(x < 1.2, 0, 0.5))
+      ),
+      vjust = -0.35,
+      size = 2.8,
+      fontface = "bold",
+      color = "#4a5568"
+    ) +
+    scale_fill_manual(values = c("FALSE" = "#41ab5d", "TRUE" = "#4a5568")) +
+    scale_y_continuous(expand = expansion(mult = c(0, 0.2))) +
+    coord_cartesian(xlim = c(0, log1p(15000))) +
+    labs(title = " ", x = NULL, y = NULL) +
     theme_minimal(base_size = 9) +
     theme(
+      plot.title = element_text(size = 9.5),
       panel.grid = element_blank(),
       axis.text.y = element_blank(),
       axis.ticks.y = element_blank(),
       axis.line.x = element_line(color = "grey75", linewidth = 0.3),
-      plot.margin = margin(2, 5, 4, 5)
+      plot.margin = margin(4, 6, 4, 10)
     )
 
-  wrap_elements(panel = p1 / p2) +
+  wrap_elements(panel = p1 | p2) +
     theme(
       plot.background = element_rect(
         color = "grey82",
         fill = "white",
         linewidth = 0.5
       ),
-      plot.margin = margin(4, 6, 4, 6)
+      plot.margin = margin(3, 4, 3, 4)
     )
 }
 
@@ -276,18 +402,20 @@ p_legend <- tibble(
 (p_legend /
   wrap_plots(
     map(
-      c("credit_limit", "balance", "purchases", "payments", "cash_advance"),
-      make_dist_col
+      c("credit_limit", "balance", "payments", "purchases", "cash_advance"),
+      make_dist_row
     ),
-    nrow = 1
+    ncol = 1
   )) +
-  plot_layout(heights = c(0.06, 1)) +
+  plot_layout(heights = c(0.04, 1)) +
   plot_annotation(
-    title = "Distribuição das 5 principais variáveis",
-    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada",
+    title = "Distribuição das principais variáveis financeiras",
+    subtitle = "Eixo X truncado em 15k na escala original e em ~9.6 na escala transformada",
     theme = theme()
   )
 ```
+
+Um impacto da transformação é que na escala original, a primeira faixa (até \$500) mistura clientes com gasto zerado e clientes com valores baixos; após o `log1p()`, os zeros ficam isolados à esquerda e o restante dos valores (> 0) têm distribuição mais ou menos simétrica.
 
 ::: {.callout-warning}
 Os eixos Y de cada gráfico são independentes (não estão alinhados).
@@ -297,7 +425,7 @@ Os eixos Y de cada gráfico são independentes (não estão alinhados).
 
 ### Correlações
 
-A correlação de Pearson calculada na escala original difere bastante da correlação de Spearman. Por exemplo, a associação entre `balance` e `minimum_payments` é fortemente subestimada (na de Pearson),  há oposição entre compras e `cash_advance`, etc. Já ao aplicar a transformação `log1p()` a correlação de Pearson das variáveis transformadas fica condizente com a correlação de Spearman.
+A correlação de Pearson calculada na escala original difere bastante da correlação de Spearman. Por exemplo, a associação entre `balance` e `minimum_payments` é fortemente subestimada (na de Pearson),  há oposição entre `purchases` e `cash_advance`, etc. Já ao aplicar a transformação `log1p()` a correlação de Pearson das variáveis transformadas fica condizente com a correlação de Spearman.
 
 O snippet abaixo gera a matriz de correlação de **Spearman**, com variáveis ordenadas por agrupamento hierárquico (`hclust`) evidenciando alguns blocos de variáveis associadas.
 
@@ -325,3 +453,24 @@ df |>
 ```
 
 A estrutura de blocos mais evidente é o das variáveis de compras que têm correlação negativa com as variáveis de `cash_advance_*`, além de que, como mencionado anteriormente, as frequências são obviamente correlacionadas com as respectivas contagens.
+
+---
+
+### Pré-processamento
+
+Considerando a exploração feita até o momento, poderíamos aplicar algumas transformações nos dados:
+
+- Remoção do cliente com limite de crédito faltante;
+- Imputar zero no caso de pagamento mínimo faltante;
+- Remoção do cliente sem compras mas frequência de compras positiva;
+- Truncar `cash_advance_frequency` em 1.
+
+```{r}
+df <- df |>
+  filter_out(is.na(credit_limit)) |> # remove casos de limite NA
+  filter_out(near(purchases, 0), purchases_frequency > 0) |> # remove esses casos
+  mutate(minimum_payments = replace_na(minimum_payments, 0)) |> # imputa 0 nos NAs
+  mutate(cash_advance_frequency = pmin(cash_advance_frequency, 1)) # trunca em 1
+```
+
+Além de alguma forma de padronização das variáveis: aplicação de uma transformação como `log1p()`, a clássica $(x - \bar{x})/\text{sd}$ ou transformações como `purchases / tenure` e `purchases / purchases_trx`. Investigar melhor ao aplicar os diferentes métodos multivariados.
