@@ -12,6 +12,8 @@ library(tidyverse)
 library(janitor)
 library(skimr)
 library(scales)
+library(patchwork)
+library(corrplot)
 
 here::i_am("sections/exploratoria.qmd")
 
@@ -186,3 +188,140 @@ df |>
   ) +
   theme_minimal()
 ```
+
+---
+
+### Distribuição das Principais Variáveis
+
+Na escala original, as variáveis apresentam forte assimetria à direita e caudas longas, o que concentra quase toda a massa de dados próxima de zero e pode distorcer métodos sensíveis à variância e à distância. Aplicando a transformação $\log(1 + x)$ as distribuições ficam mais fáceis de comparar, evidenciando os picos próximos de zero.
+
+```{r}
+#| label: fig-dist-log1p
+#| fig-cap: "Distribuição das 5 principais variáveis na escala original e após transformação log(1 + x)"
+#| fig-width: 10
+#| fig-height: 6
+make_dist_col <- function(var_name) {
+  d <- df |>
+    filter(!is.na(.data[[var_name]]), .data[[var_name]] <= 30000)
+
+  p1 <- ggplot(d, aes(x = .data[[var_name]])) +
+    geom_histogram(bins = 30, boundary = 0, fill = "#2c7fb8", color = "white") +
+    scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
+    coord_cartesian(xlim = c(0, 30000)) +
+    labs(
+      title = var_name,
+      x = NULL,
+      y = if (var_name == "credit_limit") "Número de clientes" else NULL
+    ) +
+    theme_minimal(base_size = 9) +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 9),
+      panel.grid = element_blank(),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.line.x = element_line(color = "grey75", linewidth = 0.3),
+      plot.margin = margin(4, 5, 2, 5)
+    )
+
+  p2 <- ggplot(d, aes(x = log1p(.data[[var_name]]))) +
+    geom_histogram(bins = 30, boundary = 0, fill = "#41ab5d", color = "white") +
+    coord_cartesian(xlim = c(0, log1p(30000))) +
+    labs(
+      x = NULL,
+      y = if (var_name == "credit_limit") "Número de clientes" else NULL
+    ) +
+    theme_minimal(base_size = 9) +
+    theme(
+      panel.grid = element_blank(),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.line.x = element_line(color = "grey75", linewidth = 0.3),
+      plot.margin = margin(2, 5, 4, 5)
+    )
+
+  wrap_elements(panel = p1 / p2) +
+    theme(
+      plot.background = element_rect(
+        color = "grey82",
+        fill = "white",
+        linewidth = 0.5
+      ),
+      plot.margin = margin(4, 6, 4, 6)
+    )
+}
+
+p_legend <- tibble(
+  x = c(0, 1),
+  escala = fct_inorder(c("Escala original", "Transformação log(1 + x)"))
+) |>
+  ggplot(aes(x = x, y = 0, fill = escala)) +
+  geom_tile(alpha = 0) +
+  scale_fill_manual(
+    name = NULL,
+    values = c(
+      "Escala original" = "#2c7fb8",
+      "Transformação log(1 + x)" = "#41ab5d"
+    )
+  ) +
+  guides(fill = guide_legend(override.aes = list(alpha = 1))) +
+  theme_void(base_size = 9) +
+  theme(
+    legend.position = "top",
+    legend.justification = "left",
+    legend.key.size = unit(0.38, "cm"),
+    legend.margin = margin(0, 0, 0, 0),
+    plot.margin = margin(0, 0, 0, 0)
+  )
+
+(p_legend /
+  wrap_plots(
+    map(
+      c("credit_limit", "balance", "purchases", "payments", "cash_advance"),
+      make_dist_col
+    ),
+    nrow = 1
+  )) +
+  plot_layout(heights = c(0.06, 1)) +
+  plot_annotation(
+    title = "Distribuição das 5 principais variáveis",
+    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada",
+    theme = theme()
+  )
+```
+
+::: {.callout-warning}
+Os eixos Y de cada gráfico são independentes (não estão alinhados).
+:::
+
+---
+
+### Correlações
+
+A correlação de Pearson calculada na escala original difere bastante da correlação de Spearman. Por exemplo, a associação entre `balance` e `minimum_payments` é fortemente subestimada (na de Pearson),  há oposição entre compras e `cash_advance`, etc. Já ao aplicar a transformação `log1p()` a correlação de Pearson das variáveis transformadas fica condizente com a correlação de Spearman.
+
+O snippet abaixo gera a matriz de correlação de **Spearman**, com variáveis ordenadas por agrupamento hierárquico (`hclust`) evidenciando alguns blocos de variáveis associadas.
+
+```{r}
+#| label: fig-corr-spearman
+#| fig-cap: "Matriz de correlação de Spearman entre as variáveis numéricas"
+#| fig-width: 8.5
+#| fig-height: 7.5
+df |>
+  select(-cust_id) |>
+  cor(use = "pairwise.complete.obs", method = "spearman") |>
+  corrplot(
+    method = "color",
+    type = "upper",
+    order = "hclust",
+    addCoef.col = "black",
+    number.cex = 0.65,
+    tl.cex = 0.75,
+    tl.col = "black",
+    tl.srt = 45,
+    diag = FALSE,
+    title = "Correlação de Spearman (ordenada por hclust)",
+    mar = c(0, 0, 2, 0)
+  )
+```
+
+A estrutura de blocos mais evidente é o das variáveis de compras que têm correlação negativa com as variáveis de `cash_advance_*`, além de que, como mencionado anteriormente, as frequências são obviamente correlacionadas com as respectivas contagens.

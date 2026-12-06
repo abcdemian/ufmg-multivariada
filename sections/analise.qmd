@@ -1,6 +1,6 @@
 ## Análise Multivariada
 
-Espaço reservado para PCA, clustering, MFA etc.
+Espaço reservado para PCA, clustering, análise fatorial etc.
 
 - Dar uma olhada nesse e-means talvez?
 [https://e-means.github.io/](https://e-means.github.io/)

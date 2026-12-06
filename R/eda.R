@@ -160,113 +160,164 @@ df |>
   ) +
   theme_minimal()
 
-# Próximas análises
+# # Histogramas na escala original
+# df |>
+#   select(
+#     credit_limit,
+#     balance,
+#     purchases,
+#     payments,
+#     cash_advance
+#   ) |>
+#   pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
+#   ggplot(aes(x = valor)) +
+#   geom_histogram(bins = 35, fill = "#2c7fb8", color = "white", na.rm = TRUE) +
+#   facet_wrap(~variavel, scales = "free") +
+#   labs(
+#     title = "Distribuição das principais variáveis (escala original)",
+#     x = NULL,
+#     y = "Clientes"
+#   ) +
+#   theme_minimal(base_size = 10)
 
-# Histogramas na escala original
-df |>
-  select(
-    credit_limit,
-    balance,
-    purchases,
-    payments,
-    cash_advance
-  ) |>
-  pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
-  ggplot(aes(x = valor)) +
-  geom_histogram(bins = 35, fill = "#2c7fb8", color = "white", na.rm = TRUE) +
-  facet_wrap(~variavel, scales = "free") +
-  labs(
-    title = "Distribuição das principais variáveis (escala original)",
-    x = NULL,
-    y = "Clientes"
-  ) +
-  theme_minimal(base_size = 10)
+# # Histogramas em log1p para variáveis monetárias e de contagem
+# df |>
+#   select(
+#     credit_limit,
+#     balance,
+#     purchases,
+#     payments,
+#     cash_advance
+#   ) |>
+#   pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
+#   ggplot(aes(x = log1p(valor))) +
+#   geom_histogram(bins = 35, fill = "#41ab5d", color = "white", na.rm = TRUE) +
+#   facet_wrap(~variavel, scales = "free") +
+#   labs(
+#     title = "Principais variáveis após transformação log1p",
+#     x = "log(1 + x)",
+#     y = "Clientes"
+#   ) +
+#   theme_minimal(base_size = 10)
 
-# Histogramas em log1p para variáveis monetárias e de contagem
-df |>
-  select(
-    credit_limit,
-    balance,
-    purchases,
-    payments,
-    cash_advance
-  ) |>
-  pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
-  ggplot(aes(x = log1p(valor))) +
-  geom_histogram(bins = 35, fill = "#41ab5d", color = "white", na.rm = TRUE) +
-  facet_wrap(~variavel, scales = "free") +
-  labs(
-    title = "Principais variáveis após transformação log1p",
-    x = "log(1 + x)",
-    y = "Clientes"
-  ) +
-  theme_minimal(base_size = 10)
+#
+#
+#
 
 # Combinar em um plot
-df_dist <- df |>
-  select(
-    credit_limit,
-    balance,
-    purchases,
-    payments,
-    cash_advance
-  ) |>
-  pivot_longer(everything(), names_to = "variavel", values_to = "valor") |>
-  filter(!is.na(valor), valor <= 30000) |>
-  mutate(variavel = fct_inorder(variavel))
+make_dist_col <- function(var_name) {
+  d <- df |>
+    filter(!is.na(.data[[var_name]]), .data[[var_name]] <= 30000)
 
-p_orig <- df_dist |>
-  ggplot(aes(x = valor, fill = "Escala original")) +
-  geom_histogram(bins = 35, boundary = 0, color = "white", show.legend = TRUE) +
-  facet_wrap(~variavel, nrow = 1, scales = "free_y") +
-  scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
+  p1 <- ggplot(d, aes(x = .data[[var_name]])) +
+    geom_histogram(bins = 30, boundary = 0, fill = "#2c7fb8", color = "white") +
+    scale_x_continuous(labels = label_number(scale = 1e-3, suffix = "k")) +
+    coord_cartesian(xlim = c(0, 30000)) +
+    labs(
+      title = var_name,
+      x = NULL,
+      y = if (var_name == "credit_limit") "Clientes" else NULL
+    ) +
+    theme_minimal(base_size = 9) +
+    theme(
+      plot.title = element_text(face = "bold", hjust = 0.5, size = 9),
+      panel.grid = element_blank(),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.line.x = element_line(color = "grey75", linewidth = 0.3),
+      plot.margin = margin(4, 5, 2, 5)
+    )
+
+  p2 <- ggplot(d, aes(x = log1p(.data[[var_name]]))) +
+    geom_histogram(bins = 30, boundary = 0, fill = "#41ab5d", color = "white") +
+    coord_cartesian(xlim = c(0, log1p(30000))) +
+    labs(
+      x = NULL,
+      y = if (var_name == "credit_limit") "Clientes" else NULL
+    ) +
+    theme_minimal(base_size = 9) +
+    theme(
+      panel.grid = element_blank(),
+      axis.text.y = element_blank(),
+      axis.ticks.y = element_blank(),
+      axis.line.x = element_line(color = "grey75", linewidth = 0.3),
+      plot.margin = margin(2, 5, 4, 5)
+    )
+
+  wrap_elements(panel = p1 / p2) +
+    theme(
+      plot.background = element_rect(
+        color = "grey82",
+        fill = "white",
+        linewidth = 0.5
+      ),
+      plot.margin = margin(4, 6, 4, 6)
+    )
+}
+
+p_legend <- tibble(
+  x = c(0, 1),
+  escala = fct_inorder(c("Escala original", "Transformação log(1 + x)"))
+) |>
+  ggplot(aes(x = x, y = 0, fill = escala)) +
+  geom_tile(alpha = 0) +
   scale_fill_manual(
     name = NULL,
     values = c(
       "Escala original" = "#2c7fb8",
       "Transformação log(1 + x)" = "#41ab5d"
-    ),
-    limits = c("Escala original", "Transformação log(1 + x)"),
-    drop = FALSE
+    )
   ) +
-  coord_cartesian(xlim = c(0, 30000)) +
-  labs(x = NULL, y = "Clientes") +
-  theme_minimal(base_size = 9) +
-  theme(
-    axis.text.y = element_blank(),
-    axis.ticks.y = element_blank()
-  )
-
-p_log <- df_dist |>
-  ggplot(aes(x = log1p(valor))) +
-  geom_histogram(bins = 35, boundary = 0, fill = "#41ab5d", color = "white") +
-  facet_wrap(~variavel, nrow = 1, scales = "free_y") +
-  coord_cartesian(xlim = c(0, log1p(30000))) +
-  labs(x = NULL, y = "Clientes") +
-  theme_minimal(base_size = 9) +
-  theme(
-    strip.text = element_blank(),
-    axis.text.y = element_blank(),
-    axis.ticks.y = element_blank()
-  )
-
-(p_orig / p_log) +
-  plot_layout(guides = "collect") +
-  plot_annotation(
-    title = "Distribuição das principais variáveis",
-    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada"
-  ) &
+  guides(fill = guide_legend(override.aes = list(alpha = 1))) +
+  theme_void(base_size = 9) +
   theme(
     legend.position = "top",
     legend.justification = "left",
-    panel.grid.major.x = element_blank(),
-    panel.grid.minor.x = element_blank()
+    legend.key.size = unit(0.38, "cm"),
+    legend.margin = margin(0, 0, 0, 0),
+    plot.margin = margin(0, 0, 0, 0)
   )
 
+(p_legend /
+  wrap_plots(
+    map(
+      c("credit_limit", "balance", "purchases", "payments", "cash_advance"),
+      make_dist_col
+    ),
+    nrow = 1
+  )) +
+  plot_layout(heights = c(0.06, 1)) +
+  plot_annotation(
+    title = "Distribuição das 5 principais variáveis",
+    subtitle = "Valores truncados em 30k na escala original e em ~10.3 na escala transformada",
+    theme = theme()
+  )
+
+#
+#
+#
+
 # Matriz de correlação de Pearson ordenada por agrupamento hierárquico
+# df |>
+#   select(-cust_id) |>
+#   cor(use = "pairwise.complete.obs", method = "pearson") |>
+#   corrplot(
+#     method = "color",
+#     type = "upper",
+#     order = "hclust",
+#     addCoef.col = "black",
+#     number.cex = 0.65,
+#     tl.cex = 0.75,
+#     tl.col = "black",
+#     diag = FALSE,
+#     title = "Correlação de Pearson (ordenada por hclust)",
+#     mar = c(0, 0, 2, 0)
+#   )
+
+# Matriz de correlação de Spearman ordenada por agrupamento hierárquico
 df |>
   select(-cust_id) |>
-  cor(use = "pairwise.complete.obs") |>
+  cor(use = "pairwise.complete.obs", method = "spearman") |>
   corrplot(
     method = "color",
     type = "upper",
@@ -276,22 +327,122 @@ df |>
     tl.cex = 0.75,
     tl.col = "black",
     diag = FALSE,
-    title = "Correlação de Pearson (ordenada por hclust)",
+    title = "Correlação de Spearman (ordenada por hclust)",
     mar = c(0, 0, 2, 0)
   )
 
-# Pares de variáveis mais fortemente correlacionados (|r| >= 0.5)
+# # Comparação direta: pares com maior diferença entre Pearson e Spearman
+# df |>
+#   select(-cust_id) |>
+#   cor(use = "pairwise.complete.obs", method = "pearson") |>
+#   as.data.frame() |>
+#   rownames_to_column("var1") |>
+#   pivot_longer(-var1, names_to = "var2", values_to = "pearson") |>
+#   filter(var1 < var2) |>
+#   inner_join(
+#     df |>
+#       select(-cust_id) |>
+#       cor(use = "pairwise.complete.obs", method = "spearman") |>
+#       as.data.frame() |>
+#       rownames_to_column("var1") |>
+#       pivot_longer(-var1, names_to = "var2", values_to = "spearman") |>
+#       filter(var1 < var2),
+#     by = join_by(var1, var2)
+#   ) |>
+#   mutate(
+#     diff = spearman - pearson,
+#     across(c(pearson, spearman, diff), \(x) round(x, 3))
+#   ) |>
+#   arrange(desc(abs(diff))) |>
+#   print(n = 20)
+
+# Matriz de correlação de Pearson após log1p nas variáveis monetárias/contagem
 df |>
   select(-cust_id) |>
-  cor(use = "pairwise.complete.obs") |>
-  as.data.frame() |>
-  rownames_to_column("var1") |>
-  pivot_longer(-var1, names_to = "var2", values_to = "r") |>
-  filter(var1 < var2, abs(r) >= 0.5) |>
-  arrange(desc(abs(r))) |>
-  mutate(r = round(r, 3)) |>
-  print(n = Inf)
+  mutate(across(
+    c(
+      balance,
+      purchases,
+      oneoff_purchases,
+      installments_purchases,
+      cash_advance,
+      purchases_trx,
+      cash_advance_trx,
+      credit_limit,
+      payments,
+      minimum_payments
+    ),
+    log1p
+  )) |>
+  cor(use = "pairwise.complete.obs", method = "pearson") |>
+  corrplot(
+    method = "color",
+    type = "upper",
+    order = "hclust",
+    addCoef.col = "black",
+    number.cex = 0.65,
+    tl.cex = 0.75,
+    tl.col = "black",
+    diag = FALSE,
+    title = "Correlação de Pearson após log1p (ordenada por hclust)",
+    mar = c(0, 0, 2, 0)
+  )
 
+# # Comparação direta: Pearson (após log1p) vs. Spearman
+# df |>
+#   select(-cust_id) |>
+#   mutate(across(
+#     c(
+#       balance,
+#       purchases,
+#       oneoff_purchases,
+#       installments_purchases,
+#       cash_advance,
+#       purchases_trx,
+#       cash_advance_trx,
+#       credit_limit,
+#       payments,
+#       minimum_payments
+#     ),
+#     log1p
+#   )) |>
+#   cor(use = "pairwise.complete.obs", method = "pearson") |>
+#   as.data.frame() |>
+#   rownames_to_column("var1") |>
+#   pivot_longer(-var1, names_to = "var2", values_to = "pearson_log1p") |>
+#   filter(var1 < var2) |>
+#   inner_join(
+#     df |>
+#       select(-cust_id) |>
+#       cor(use = "pairwise.complete.obs", method = "spearman") |>
+#       as.data.frame() |>
+#       rownames_to_column("var1") |>
+#       pivot_longer(-var1, names_to = "var2", values_to = "spearman") |>
+#       filter(var1 < var2),
+#     by = join_by(var1, var2)
+#   ) |>
+#   mutate(
+#     diff = spearman - pearson_log1p,
+#     across(c(pearson_log1p, spearman, diff), \(x) round(x, 3))
+#   ) |>
+#   arrange(desc(abs(diff))) |>
+#   print(n = 20)
+
+# # Pares de variáveis mais fortemente correlacionados (|r| >= 0.5)
+# df |>
+#   select(-cust_id) |>
+#   cor(use = "pairwise.complete.obs") |>
+#   as.data.frame() |>
+#   rownames_to_column("var1") |>
+#   pivot_longer(-var1, names_to = "var2", values_to = "r") |>
+#   filter(var1 < var2, abs(r) >= 0.5) |>
+#   arrange(desc(abs(r))) |>
+#   mutate(r = round(r, 3)) |>
+#   print(n = Inf)
+
+#
+#
+#
 
 # Combinação de uso: compras vs. saque (cash advance)
 df |>
